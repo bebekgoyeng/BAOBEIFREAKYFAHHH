@@ -32,7 +32,9 @@ const Store = {
   sget: (key, fallback) => Store.read('sessionStorage', key, fallback),
   sset: (key, value) => Store.write('sessionStorage', key, value),
 
-  user: () => Store.get('user', null),
+  /* 沒填個人資料也能用網站：名字空白就顯示「訪客」 */
+  user: () => Store.get('user', null) || { name: '', birthday: '', interests: [] },
+  userName: () => Store.user().name || '訪客',
 
   /* 自己發的文排前面，再接預設貼文 */
   posts() {
@@ -111,4 +113,17 @@ async function shrinkImage(src, maxSide = 1200, quality = 0.85) {
 /* 頭像圓圈顯示名字第一個字 */
 function firstLetter(name) {
   return [...(name || 'B').trim()][0]?.toUpperCase() || 'B';
+}
+
+/* 下載圖片 */
+function downloadDataURL(dataURL, name) {
+  const a = document.createElement('a');
+  a.download = name;
+  a.href = dataURL;
+  a.click();
+}
+
+/* 時間戳記檔名，例如 BFF-dressup-20261212203000.png */
+function stampName(prefix, ext = 'png') {
+  return `${prefix}-${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}.${ext}`;
 }

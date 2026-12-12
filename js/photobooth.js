@@ -1,6 +1,7 @@
 /* ============================================================
    photobooth.js — 拍貼機三個步驟
-   /photobooth    拍照或上傳
+   /photobooth    選擇：換裝遊戲（左）或拍貼機（右）
+   /photobooth-1  拍照或上傳
    /photobooth-2  選相框
    /photobooth-3  貼貼紙 → 儲存照片 或 發佈
    照片暫存在 sessionStorage（關掉分頁就會清掉）。
@@ -45,6 +46,11 @@ const Booth = {
     overlay.className = 'framed-overlay';
     box.append(win, overlay);
     return box;
+  },
+
+  /* ---------------- 選擇：換裝遊戲 or 拍貼機 ---------------- */
+  choose(root) {
+    // 只有圖示和文字，不用另外畫圖
   },
 
   /* ---------------- 第 1 步：拍照或上傳 ---------------- */
@@ -143,7 +149,7 @@ const Booth = {
     const { photo, frame } = this.state();
     if (!photo) {
       toast('先拍一張照片吧！');
-      location.replace('#/photobooth');
+      location.replace('#/photobooth-1');
       return;
     }
     const grid = $('#frame-grid', root);
@@ -170,7 +176,7 @@ const Booth = {
   /* ---------------- 第 3 步：貼貼紙 ---------------- */
   step3(root) {
     const { photo, frame } = this.state();
-    if (!photo) { location.replace('#/photobooth'); return; }
+    if (!photo) { location.replace('#/photobooth-1'); return; }
     if (!frame) { location.replace('#/photobooth-2'); return; }
 
     let stickers = this.state().stickers;
@@ -291,10 +297,7 @@ const Booth = {
     $('#deco-save', root).addEventListener('click', async () => {
       try {
         const canvas = await this.compose(1);
-        const a = document.createElement('a');
-        a.download = 'BFF-photobooth-' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + '.png';
-        a.href = canvas.toDataURL('image/png');
-        a.click();
+        downloadDataURL(canvas.toDataURL('image/png'), stampName('BFF-photobooth'));
         toast('照片已儲存 ✦');
       } catch {
         toast('存圖失敗：請用本機伺服器（例如 VS Code Live Server）開啟網站');

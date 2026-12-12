@@ -8,22 +8,43 @@ const ZODIAC = [ // [到這天為止（月*100+日）, 星座]
 ];
 
 const Pages = {
-  /* ---------------- /userinfo ---------------- */
+  /* ---------------- /userinfo（點右上角頭像才會打開） ---------------- */
   interests: [],
 
-  initUserinfo() {
-    const form = $('#userinfo-form');
-    const input = $('#ui-interest');
-    const birthday = $('#ui-birthday');
+  userinfo(root) {
+    const user = Store.user();
+    const form = $('#userinfo-form', root);
+    const name = $('#ui-name', root);
+    const input = $('#ui-interest', root);
+    const ok = $('#ui-interest-ok', root);
+    const birthday = $('#ui-birthday', root);
+    this.root = root;
+    this.interests = [...user.interests];
+    name.value = user.name;
+    birthday.value = user.birthday;
     birthday.max = new Date().toISOString().slice(0, 10);
+
+    // 從哪一頁點頭像進來，返回就回哪一頁
+    const back = Store.sget('beforeProfile', '#/home');
+    $('[data-back]', root).href = back;
+
+    const drawAvatar = () => {
+      const box = $('#ui-avatar', root);
+      if (name.value.trim()) box.textContent = firstLetter(name.value);
+      else box.innerHTML = $('#avatar-guest').outerHTML.replace('id="avatar-guest"', '');
+    };
 
     const addTag = text => {
       const tag = text.trim().replace(/[,，、]/g, '');
       if (tag && !this.interests.includes(tag) && this.interests.length < 8) this.interests.push(tag);
       input.value = '';
+      ok.hidden = true;
       this.drawTags();
     };
 
+    // 輸入興趣時出現 ✓ 確認鈕（按 Enter 也可以）
+    input.addEventListener('input', () => { ok.hidden = !input.value.trim(); });
+    ok.addEventListener('click', () => { addTag(input.value); input.focus(); });
     input.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ',' || e.key === '，') {
         e.preventDefault();
@@ -33,49 +54,38 @@ const Pages = {
         this.drawTags();
       }
     });
-    input.addEventListener('blur', () => input.value && addTag(input.value));
-    $('#ui-tags').addEventListener('click', e => {
+    $('#ui-tags', root).addEventListener('click', e => {
       const x = e.target.closest('[data-remove]');
       if (x) {
         this.interests.splice(Number(x.dataset.remove), 1);
         this.drawTags();
-      } else {
+      } else if (!e.target.closest('.tag-ok')) {
         input.focus();
       }
     });
-    $('#ui-suggest').addEventListener('click', e => {
+    $('#ui-suggest', root).addEventListener('click', e => {
       const b = e.target.closest('button');
       if (b) addTag(b.textContent);
     });
     birthday.addEventListener('input', () => this.showZodiac());
+    name.addEventListener('input', drawAvatar);
 
     form.addEventListener('submit', e => {
       e.preventDefault();
-      if (input.value) addTag(input.value);
-      const name = $('#ui-name').value.trim();
-      if (!name) {
-        $('#ui-error').textContent = '請輸入使用者名稱 ✦';
-        $('#ui-name').focus();
-        return;
-      }
-      Store.set('user', { name, birthday: birthday.value, interests: this.interests });
-      $('#ui-error').textContent = '';
-      location.hash = '#/home';
+      if (input.value.trim()) addTag(input.value);
+      Store.set('user', { name: name.value.trim(), birthday: birthday.value, interests: this.interests });
+      updateAvatar();
+      toast('個人資料已儲存 ✦');
+      location.hash = back;
     });
-  },
 
-  userinfo() {
-    const user = Store.user() || { name: '', birthday: '', interests: [] };
-    $('#ui-name').value = user.name;
-    $('#ui-birthday').value = user.birthday;
-    this.interests = [...user.interests];
     this.drawTags();
     this.showZodiac();
-    $('#ui-error').textContent = '';
+    drawAvatar();
   },
 
   drawTags() {
-    const box = $('#ui-tags');
+    const box = $('#ui-tags', this.root);
     $$('.tag', box).forEach(t => t.remove());
     this.interests.forEach((tag, i) => {
       const chip = document.createElement('span');
@@ -87,9 +97,9 @@ const Pages = {
       x.textContent = '×';
       x.setAttribute('aria-label', '移除 ' + tag);
       chip.append(x);
-      box.insertBefore(chip, $('#ui-interest'));
+      box.insertBefore(chip, $('#ui-interest', box));
     });
-    $('#ui-suggest').replaceChildren(...INTEREST_SUGGESTIONS.filter(s => !this.interests.includes(s)).map(s => {
+    $('#ui-suggest', this.root).replaceChildren(...INTEREST_SUGGESTIONS.filter(s => !this.interests.includes(s)).map(s => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = s;
@@ -98,15 +108,18 @@ const Pages = {
   },
 
   showZodiac() {
-    const v = $('#ui-birthday').value;
+    const v = $('#ui-birthday', this.root).value;
     const md = v ? Number(v.slice(5, 7)) * 100 + Number(v.slice(8, 10)) : 0;
-    $('#ui-zodiac').textContent = md ? '・' + ZODIAC.find(([end]) => md <= end)[1] : '';
+    $('#ui-zodiac', this.root).textContent = md ? '・' + ZODIAC.find(([end]) => md <= end)[1] : '';
   },
 
   /* ---------------- /home ---------------- */
   home(root) {
     const feed = $('#feed', root);
-    $('.greet-name', root).textContent = Store.user().name;
+    const greet = $('.greet-text', root);
+    const name = Store.user().name;
+    greet.innerHTML = name ? '嗨，<b></b>！今天也要閃閃發亮 ✦' : '嗨！今天也要閃閃發亮 ✦';
+    if (name) $('b', greet).textContent = name;
     Store.posts().forEach(p => {
       const card = cloneTemplate('tpl-post-card');
       card.href = '#/home-2?id=' + encodeURIComponent(p.id);
@@ -134,6 +147,7 @@ const Pages = {
       img.alt = p.title;
     } else {
       img.remove();
+      $('.post-detail', el)?.classList.add('no-photo');
     }
   },
 
@@ -237,7 +251,7 @@ const Pages = {
       if (!text.value.trim() && !image) { toast('寫點內容或放一張圖片吧'); text.focus(); return; }
       const post = {
         id: 'p' + Date.now(),
-        author: Store.user().name,
+        author: Store.userName(),
         title: title.value.trim(),
         text: text.value.trim(),
         image: image || '',
