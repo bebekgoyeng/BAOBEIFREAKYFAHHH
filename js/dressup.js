@@ -126,7 +126,7 @@ const Dressup = {
       if (tab === 'skin') {
         const g = document.createElement('div');
         g.className = 'opt-grid';
-        SKINS.forEach((o, i) => g.append(optButton(o.name, { ...state, skin: o.id }, this.VIEW.face, state.skin === o.id, () => set('skin', o.id), 'sk' + i)));
+        SKINS.forEach((o, i) => g.append(optButton(o.base.toUpperCase(), { ...state, skin: o.id }, this.VIEW.face, state.skin === o.id, () => set('skin', o.id), 'sk' + i)));
         parts.push(g);
       }
       box.replaceChildren(...parts);
