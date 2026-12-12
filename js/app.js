@@ -125,7 +125,8 @@ $('#avatar').addEventListener('click', () => {
   if (!location.hash.startsWith('#/userinfo')) Store.sset('beforeProfile', location.hash || '#/home');
 });
 
-if (!location.hash || location.hash === '#/' || location.hash === '#') history.replaceState(null, '', '#/home');
+// 每次打開網站，載入畫面後一律先到首頁（就算重新整理前停在個人資料頁也一樣）
+history.replaceState(null, '', '#/home');
 Player.init();
 makeBubbles();
 makeBubbles($('#loader-bubbles'), 18); // 載入畫面也有一樣的漂浮泡泡
