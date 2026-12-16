@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>BFF ✦ BAOBEIFREAKYFAHHH</title>
+  <title>BFF website preview</title>
+  <meta name="claude:search" content="BFF (BAOBEIFREAKYFAHHH) is a Frutiger Aero style fan website preview with glossy cyan, mint and pink bubbles. Visitors read posts, play music that keeps going between pages, take or upload photos in a photobooth with frames and stickers, and play a dress-up doll game. It resembles a Y2K social photo diary.">
   <meta name="description" content="BFF — 一起聽音樂、拍貼、換裝、分享生活的 Frutiger Aero 小宇宙">
   <link rel="icon" href="img/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,7 +55,7 @@
     </header>
 
     <main class="stage">
-      <!-- 左側：音樂播放器（換頁不會中斷） -->
+      <!-- 左下角：小小的音樂播放器（換頁不會中斷） -->
       <aside class="panel player" id="player" aria-label="音樂播放器">
         <header class="panel-head">
           <h2 class="title-cn">音樂播放中</h2>
@@ -91,7 +92,7 @@
         </div>
       </aside>
 
-      <!-- 右側：每頁內容（由 js/pages.js 從下方 template 產生） -->
+      <!-- 每頁內容（由 js/pages.js 從下方 template 產生） -->
       <section class="content" id="content" aria-live="polite"></section>
     </main>
   </div>
@@ -161,9 +162,13 @@
   <template id="tpl-post-card">
     <a class="panel post-card">
       <header class="panel-head"><span class="mini-avatar"></span><span class="post-author"></span></header>
+      <!-- 文字在左（日期在左下角），整張照片在右 -->
       <div class="post-body">
-        <div class="post-top"><h3 class="post-title title-cn"></h3><time class="post-date en-num"></time></div>
-        <p class="post-text clamp"></p>
+        <div class="post-info">
+          <h3 class="post-title title-cn"></h3>
+          <p class="post-text clamp"></p>
+          <time class="post-date en-num"></time>
+        </div>
         <img class="post-img" alt="">
       </div>
     </a>

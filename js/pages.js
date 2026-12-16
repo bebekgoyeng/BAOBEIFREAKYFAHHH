@@ -137,12 +137,10 @@ const Pages = {
     $('.post-title', el).textContent = p.title;
     $('.post-date', el).textContent = formatDate(p.date);
     $('.post-date', el).dateTime = new Date(p.date).toISOString().slice(0, 10);
-    // 列表只顯示前兩行，所以把換行合併成空白
+    // 列表只顯示前幾行，所以把換行合併成空白
     $('.post-text', el).textContent = el.matches('.post-card') ? p.text.replace(/\s*\n+\s*/g, ' ') : p.text;
     const img = $('.post-img', el);
     if (p.image) {
-      // 拍貼照（比較方）整張顯示，寬的風景圖就裁切填滿
-      img.addEventListener('load', () => img.classList.toggle('whole', img.naturalWidth / img.naturalHeight < 1.8), { once: true });
       img.src = p.image;
       img.alt = p.title;
     } else {
