@@ -1,0 +1,30 @@
+rules_version = '2';
+
+// BFF 的 Firestore 安全規則
+// 把這整份貼到 Firebase 主控台 → Firestore Database → 規則（Rules）→ 發布（Publish）
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 貼文：誰都能看；登入的人才能發；只能刪自己的；發了就不能改
+    match /posts/{postId} {
+      allow read: if true;
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'author', 'title', 'text', 'image', 'date', 'created'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.created == request.time
+        && request.resource.data.author is string && request.resource.data.author.size() <= 60
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 40
+        && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+        && request.resource.data.image is string && request.resource.data.image.size() < 1000000
+        && request.resource.data.date is string;
+
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // 個人資料和換裝造型：只有本人能讀、能寫
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

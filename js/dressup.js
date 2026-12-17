@@ -1,6 +1,6 @@
 /* ============================================================
    dressup.js — 換裝遊戲（/dressup）
-   選膚色、臉、髮型、衣服、配件和背景，可以儲存成圖片、分享或發佈。
+   選膚色、臉、髮型、衣服、配件、背景和貼紙，可以儲存成圖片或發佈。
    造型會記在 localStorage，下次打開還在。
    娃娃和衣服的圖在 js/dressup-parts.js。
    ============================================================ */
@@ -15,24 +15,26 @@ const Dressup = {
     { id: 'shoes', name: '鞋子' },
     { id: 'acc', name: '配件' },
     { id: 'backdrop', name: '背景' },
+    { id: 'sticker', name: '貼紙' },
   ],
 
   /* 縮圖要看娃娃的哪一塊（舞台座標 600 × 800） */
   VIEW: {
-    face: '232 80 136 136',
-    hair: '172 22 256 256',
-    top: '176 214 248 248',
-    bottom: '150 340 300 430',
-    shoes: '228 588 144 214',
+    face: '140 264 320 320',
+    hair: '30 139 540 540',
+    top: '120 370 360 360',
+    bottom: '140 496 320 320',
+    shoes: '150 560 300 300',
     backdrop: '0 0 600 800',
   },
   ACC_VIEW: {
-    wings: '110 150 380 300', rimless: '232 76 136 120', clip: '226 58 150 120',
-    phones: '204 20 192 160', bag: '316 236 128 284', wand: '146 262 112 236',
+    wings: '-20 330 330 330', rimless: '140 264 320 320', clip: '110 150 360 360', phones: '65 87 470 470',
+    headband: '100 120 400 400', butterfly: '318 136 220 220', bag: '350 535 230 230', wand: '-30 316 290 290',
   },
 
   load() {
-    return { ...DOLL_DEFAULT, ...Store.get('doll', {}) };
+    const saved = Store.get('doll', {});
+    return { ...DOLL_DEFAULT, ...saved, stickers: Array.isArray(saved.stickers) ? saved.stickers : [] };
   },
 
   page(root) {
@@ -47,13 +49,14 @@ const Dressup = {
       $('svg', stage).setAttribute('role', 'img');
       $('svg', stage).setAttribute('aria-label', '你的換裝造型');
       Store.set('doll', state);
+      Cloud.saveDoll(state);
     };
 
     const set = (key, value) => {
       state = { ...state, [key]: value };
       // 穿洋裝時選了下身，就換回一般上衣
       if (key === 'bottom' && TOPS.find(t => t.id === state.top)?.full) {
-        state.top = Store.get('dollLastTop', 'cami');
+        state.top = Store.get('dollLastTop', 'puffer');
         toast('洋裝換成上衣囉，才看得到下身 ✦');
       }
       if (key === 'top' && !TOPS.find(t => t.id === value)?.full) Store.set('dollLastTop', value);
@@ -67,7 +70,7 @@ const Dressup = {
       b.type = 'button';
       b.className = 'opt';
       b.setAttribute('aria-pressed', pressed);
-      b.innerHTML = dollSVG(preview, { prefix: 'o' + i, viewBox, backdrop: viewBox === this.VIEW.backdrop }) + `<span></span>`;
+      b.innerHTML = dollSVG(preview, { prefix: 'o' + i, viewBox, backdrop: viewBox === this.VIEW.backdrop, stickers: false, lite: true }) + `<span></span>`;
       b.lastChild.textContent = label;
       b.addEventListener('click', onClick);
       return b;
@@ -119,7 +122,30 @@ const Dressup = {
         ACCESSORIES.forEach((a, i) => {
           const on = state.acc.includes(a.id);
           g.append(optButton(a.name, { ...state, acc: [a.id] }, this.ACC_VIEW[a.id], on,
-            () => set('acc', on ? state.acc.filter(x => x !== a.id) : [...state.acc, a.id]), 'a' + i));
+            () => set('acc', on ? state.acc.filter(x => x !== a.id)
+              : [...state.acc.filter(x => !a.slot || ACCESSORIES.find(o => o.id === x)?.slot !== a.slot), a.id]), 'a' + i));
+        });
+        parts.push(label, g);
+      }
+      if (tab === 'sticker') {
+        const label = document.createElement('p');
+        label.className = 'opt-label';
+        label.textContent = `最多 ${STICKER_MAX} 個，貼在娃娃旁邊；再點一次就拿掉`;
+        const g = document.createElement('div');
+        g.className = 'opt-grid';
+        STICKERS.forEach(st => {
+          const on = state.stickers.includes(st.id);
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'opt opt-sticker';
+          b.setAttribute('aria-pressed', on);
+          b.innerHTML = st.svg + '<span></span>';
+          b.lastChild.textContent = st.name;
+          b.addEventListener('click', () => {
+            if (!on && state.stickers.length >= STICKER_MAX) { toast(`最多 ${STICKER_MAX} 個貼紙喔`); return; }
+            set('stickers', on ? state.stickers.filter(x => x !== st.id) : [...state.stickers, st.id]);
+          });
+          g.append(b);
         });
         parts.push(label, g);
       }
@@ -153,10 +179,12 @@ const Dressup = {
 
     $('#dress-random', root).addEventListener('click', () => {
       const pick = list => list[Math.floor(Math.random() * list.length)].id;
-      const acc = ACCESSORIES.filter(() => Math.random() < 0.28).map(a => a.id).slice(0, 3);
+      const acc = ACCESSORIES.filter(() => Math.random() < 0.28)
+        .filter((a, i, list) => !a.slot || list.findIndex(o => o.slot === a.slot) === i).map(a => a.id).slice(0, 3);
+      const stickers = STICKERS.filter(() => Math.random() < 0.12).map(s => s.id).slice(0, 3);
       state = {
         skin: pick(SKINS), face: pick(FACES), eye: pick(EYE_COLORS), hair: pick(HAIRS), hairColor: pick(HAIR_COLORS),
-        top: pick(TOPS), bottom: pick(BOTTOMS), shoes: pick(SHOES), acc, backdrop: pick(BACKDROPS),
+        top: pick(TOPS), bottom: pick(BOTTOMS), shoes: pick(SHOES), acc, backdrop: pick(BACKDROPS), stickers,
       };
       draw();
       options();

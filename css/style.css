@@ -334,7 +334,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 
 /* ---------- 音樂播放器 ---------- */
-.player { grid-row: 2; justify-self: start; width: min(100%, 430px); border-radius: 22px; }
+.player { grid-row: 2; width: 100%; border-radius: 22px; }
 .player .panel-head { display: none; }
 .player-body { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 3px 12px; align-items: center; padding: 9px 14px; }
 .player-art { grid-row: 1 / 3; width: 52px; height: 52px; }
@@ -385,9 +385,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
   appearance: none;
   display: block;
   flex: 1;
-  height: 10px;
+  height: 6px;
   margin: 0;
-  border: 2px solid #fff;
+  border: 1px solid #fff;
   border-radius: 99px;
   background: linear-gradient(90deg, var(--green) 0 var(--fill, 0%), rgba(255, 255, 255, .75) var(--fill, 0%));
   box-shadow: inset 0 1px 3px rgba(0, 90, 110, .25), 0 2px 6px rgba(0, 150, 190, .15);
@@ -395,16 +395,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 .progress input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border: 2px solid #fff;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff, var(--cyan) 55%, var(--cyan-d));
   box-shadow: 0 2px 8px rgba(0, 120, 150, .45);
 }
 .progress input[type="range"]::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
+  width: 9px;
+  height: 9px;
   border: 2px solid #fff;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff, var(--cyan) 55%, var(--cyan-d));
@@ -412,8 +412,13 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 .progress input[type="range"]:focus-visible { outline: 3px solid var(--pink-d); outline-offset: 3px; }
 .progress { grid-column: 2; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.times { flex: none; display: flex; gap: 3px; font-size: 11px; color: var(--ink-2); }
-.times span:first-child::after { content: " /"; }
+/* 電腦：播放器是一整條，封面・歌名・進度條・按鈕排成一行 */
+@media (min-width: 901px) {
+  .player-body { grid-template-columns: 52px minmax(150px, 260px) minmax(0, 1fr) auto; grid-template-rows: auto; column-gap: 22px; }
+  .player-art { grid-row: 1; }
+  .progress { grid-column: 3; grid-row: 1; }
+  .controls { grid-column: 4; grid-row: 1; }
+}
 
 /* 播放中的小等化器 */
 .eq { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; margin-left: auto; }
@@ -669,6 +674,14 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 
 /* ---------- /userinfo 個人資料 ---------- */
 .profile { align-items: center; }
+.profile-fields { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.profile-fields[hidden], .signin[hidden], .account[hidden] { display: none; }
+.signin { width: min(420px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 6px 0 10px; text-align: center; }
+.profile-fields:not([hidden]) + .signin { margin-top: 6px; padding-top: 20px; border-top: 2px dashed rgba(10, 157, 179, .25); }
+.signin-text { margin: 0; font-size: 14px; line-height: 1.8; color: var(--ink-2); }
+.account { display: flex; align-items: center; gap: 10px; margin: -4px 0 0; font-size: 14px; color: var(--ink-2); }
+.account-email { overflow-wrap: anywhere; }
+.post-hint { font-size: 13px; color: var(--ink-2); }
 .profile-card { width: min(460px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 6px 0 10px; }
 .profile-avatar {
   display: grid; place-items: center; width: 92px; height: 92px; margin-bottom: 4px;
@@ -738,7 +751,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 .doll-stage { height: 100%; aspect-ratio: 3 / 4; }
 .doll-stage svg { display: block; width: 100%; height: 100%; border: 4px solid #fff; border-radius: 24px; box-shadow: 0 14px 30px rgba(0, 140, 180, .22); background: #fff; }
 .dress-side { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.dress-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dress-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.opt-sticker svg { height: auto; padding: 8px; }
 .dress-tab {
   height: 38px; padding: 0 6px;
   border: 2px solid #fff; border-radius: 99px;
@@ -857,7 +871,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
   .dress-fit { height: auto; }
   .doll-stage { width: min(100%, 420px); height: auto; margin: 0 auto; }
   .dress-fit { height: auto; }
-  .dress-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dress-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .dress-options { flex: none; }
   .opt-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
   .actions { flex-wrap: wrap; }

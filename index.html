@@ -3,8 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>BFF website preview</title>
-  <meta name="claude:search" content="BFF (BAOBEIFREAKYFAHHH) is a Frutiger Aero style fan website preview with glossy cyan, mint and pink bubbles. Visitors read posts, play music that keeps going between pages, take or upload photos in a photobooth with frames and stickers, and play a dress-up doll game. It resembles a Y2K social photo diary.">
+  <title>BFF ✦ BAOBEIFREAKYFAHHH</title>
   <meta name="description" content="BFF — 一起聽音樂、拍貼、換裝、分享生活的 Frutiger Aero 小宇宙">
   <link rel="icon" href="img/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,7 +54,7 @@
     </header>
 
     <main class="stage">
-      <!-- 左下角：小小的音樂播放器（換頁不會中斷） -->
+      <!-- 最下面：一整條音樂播放器（換頁不會中斷） -->
       <aside class="panel player" id="player" aria-label="音樂播放器">
         <header class="panel-head">
           <h2 class="title-cn">音樂播放中</h2>
@@ -87,7 +86,6 @@
           </div>
           <div class="progress">
             <input type="range" id="pl-seek" min="0" max="1000" value="0" step="1" aria-label="播放進度">
-            <div class="times en-num"><span id="pl-cur">0:00</span><span id="pl-dur">0:00</span></div>
           </div>
         </div>
       </aside>
@@ -125,6 +123,11 @@
       <div class="panel-body scroll profile">
         <div class="profile-card">
           <div class="profile-avatar" id="ui-avatar"></div>
+          <p class="account" id="ui-account" hidden>
+            <span class="account-email" id="ui-email"></span>
+            <button class="btn btn-mini btn-white" type="button" id="ui-signout">登出</button>
+          </p>
+          <div class="profile-fields" id="ui-fields">
           <label class="field">
             <span class="field-label">使用者名稱</span>
             <input class="field-input" id="ui-name" name="name" type="text" maxlength="20" autocomplete="nickname" placeholder="Username...">
@@ -143,6 +146,12 @@
           </div>
           <p class="form-error" id="ui-error" role="alert"></p>
           <button class="btn btn-green btn-lg" type="submit">儲存</button>
+          </div>
+          <!-- 可以選擇用 Google 登入（只有連上 Firebase 才會出現） -->
+          <div class="signin" id="ui-signin" hidden>
+            <p class="signin-text">用 Google 登入，換手機、換電腦<br>也能留住你的資料、換裝造型和貼文 ✦</p>
+            <button class="btn btn-pink btn-md" type="button" id="ui-google">用 Google 登入</button>
+          </div>
         </div>
       </div>
     </form>
@@ -340,6 +349,7 @@
         </div>
         <div class="compose-foot">
           <span class="count en-num" id="post-count">0 / 2000</span>
+          <span class="post-hint" id="post-hint" hidden>按發佈時會請你用 Google 登入</span>
           <span class="actions">
             <button class="btn btn-pink btn-md" type="button" id="post-upload">⬆ 上傳照片</button>
             <button class="btn btn-green btn-md" type="submit">✦ 發佈</button>
@@ -350,9 +360,15 @@
     </form>
   </template>
 
+  <!-- Firebase：大家共用的貼文和 Google 登入。載不到也沒關係，網站會改用本機模式 -->
+  <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
+
   <!-- 一般 script（不是 module），所以直接雙擊 index.html 也能用 -->
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/cloud.js"></script>
   <script src="js/stickers.js"></script>
   <script src="js/dressup-parts.js"></script>
   <script src="js/player.js"></script>

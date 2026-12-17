@@ -27,7 +27,10 @@ const Tips = {
       { sel: '#dress-post', text: '換好了可以存成圖片，或發佈到首頁' },
     ],
     '/post': [{ sel: '#post-upload', text: '可以加一張照片，也可以直接把圖片拖進來' }],
-    '/userinfo': [{ sel: '#ui-tags', text: '輸入興趣後按 ✓ 確認，可以加好幾個' }],
+    '/userinfo': [
+      { sel: '#ui-tags', text: '輸入興趣後按 ✓ 確認，可以加好幾個' },
+      { sel: '#ui-google', text: '用 Google 登入，換手機也能留住你的資料和貼文' },
+    ],
   },
 
   list: [],

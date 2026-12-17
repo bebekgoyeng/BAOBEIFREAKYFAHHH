@@ -70,7 +70,7 @@ function makeBubbles(box = $('#bubbles'), count = 16) {
   }
 }
 
-/* 載入畫面：等圖片、字型都好了（最少 1.4 秒、最多 5 秒）再淡出 */
+/* 載入畫面：等圖片、字型、登入狀態都好了（最少 1.4 秒、最多 5 秒）再淡出 */
 function runLoader() {
   const loader = $('#loader');
   const fill = $('#loader-fill');
@@ -79,7 +79,7 @@ function runLoader() {
   let ready = false;
   let shown = 0;
   Promise.race([
-    Promise.all([new Promise(r => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true }))), document.fonts?.ready]),
+    Promise.all([new Promise(r => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true }))), document.fonts?.ready, Cloud.ready]),
     new Promise(r => setTimeout(r, 5000)),
   ]).then(() => { ready = true; });
 
@@ -127,6 +127,7 @@ $('#avatar').addEventListener('click', () => {
 
 // 每次打開網站，載入畫面後一律先到首頁（就算重新整理前停在個人資料頁也一樣）
 history.replaceState(null, '', '#/home');
+Cloud.ready = Cloud.init();
 Player.init();
 makeBubbles();
 makeBubbles($('#loader-bubbles'), 18); // 載入畫面也有一樣的漂浮泡泡

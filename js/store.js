@@ -1,7 +1,7 @@
 /* ============================================================
    store.js — 存資料 (localStorage / sessionStorage) 與共用小工具
-   注意：資料只存在「這台電腦的這個瀏覽器」，別人看不到你的貼文。
-   想讓所有人互相看到貼文，需要接後端（例如 Firebase）。
+   有連上 Firebase 時，貼文從雲端來（見 cloud.js）；
+   沒連上時，貼文只存在「這台電腦的這個瀏覽器」。
    ============================================================ */
 
 const Store = {
@@ -36,10 +36,12 @@ const Store = {
   user: () => Store.get('user', null) || { name: '', birthday: '', interests: [] },
   userName: () => Store.user().name || '訪客',
 
-  /* 自己發的文排前面，再接預設貼文 */
+  /* 雲端（或這台瀏覽器）的貼文排前面，再接預設貼文 */
   posts() {
-    const mine = Store.get('posts', []).map(p => ({ ...p, mine: true }));
-    return [...mine, ...SEED_POSTS].sort((a, b) => (b.created || Date.parse(b.date)) - (a.created || Date.parse(a.date)));
+    const list = Cloud.on
+      ? Cloud.posts.map(p => ({ ...p, mine: p.uid === Cloud.user?.uid }))
+      : Store.get('posts', []).map(p => ({ ...p, mine: true }));
+    return [...list, ...SEED_POSTS].sort((a, b) => (b.created || Date.parse(b.date)) - (a.created || Date.parse(a.date)));
   },
 
   addPost(post) {
@@ -49,6 +51,7 @@ const Store = {
   },
 
   deletePost(id) {
+    if (Cloud.on) return Cloud.deletePost(id);
     Store.set('posts', Store.get('posts', []).filter(p => p.id !== id));
   },
 };

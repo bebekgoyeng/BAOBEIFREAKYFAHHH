@@ -12,6 +12,15 @@ const Pages = {
   interests: [],
 
   userinfo(root) {
+    // 有 Firebase 時：大家都有匿名帳號可以直接填資料；下面另外可以選擇用 Google 登入
+    const google = Cloud.user && !Cloud.user.isAnonymous;
+    $('#ui-signin', root).hidden = !Cloud.on || google;
+    $('#ui-fields', root).hidden = Cloud.on && !Cloud.user;
+    $('#ui-account', root).hidden = !google;
+    if (google) $('#ui-email', root).textContent = Cloud.google(Cloud.user).email;
+    $('#ui-google', root).addEventListener('click', () => Cloud.signIn());
+    $('#ui-signout', root).addEventListener('click', () => Cloud.signOut());
+
     const user = Store.user();
     const form = $('#userinfo-form', root);
     const name = $('#ui-name', root);
@@ -70,11 +79,19 @@ const Pages = {
     birthday.addEventListener('input', () => this.showZodiac());
     name.addEventListener('input', drawAvatar);
 
-    form.addEventListener('submit', e => {
+    form.addEventListener('submit', async e => {
       e.preventDefault();
       if (input.value.trim()) addTag(input.value);
       Store.set('user', { name: name.value.trim(), birthday: birthday.value, interests: this.interests });
       updateAvatar();
+      if (Cloud.user) {
+        try {
+          await Cloud.saveProfile();
+        } catch (err) {
+          toast(Cloud.errorText(err));
+          return;
+        }
+      }
       toast('個人資料已儲存 ✦');
       location.hash = back;
     });
@@ -82,6 +99,8 @@ const Pages = {
     this.drawTags();
     this.showZodiac();
     drawAvatar();
+    // 登入／登出後，整頁重畫一次
+    return Cloud.onUser(() => route());
   },
 
   drawTags() {
@@ -117,18 +136,29 @@ const Pages = {
   home(root) {
     const feed = $('#feed', root);
     const greet = $('.greet-text', root);
-    const name = Store.user().name;
-    greet.innerHTML = name ? '嗨，<b></b>！今天也要閃閃發亮 ✦' : '嗨！今天也要閃閃發亮 ✦';
-    if (name) $('b', greet).textContent = name;
-    Store.posts().forEach(p => {
-      const card = cloneTemplate('tpl-post-card');
-      card.href = '#/home-2?id=' + encodeURIComponent(p.id);
-      this.fillPost(card, p);
-      feed.append(card);
-    });
+    // 雲端有新貼文、或有人登入登出時，重畫一次
+    const draw = () => {
+      const name = Store.user().name;
+      greet.innerHTML = name ? '嗨，<b></b>！今天也要閃閃發亮 ✦' : '嗨！今天也要閃閃發亮 ✦';
+      if (name) $('b', greet).textContent = name;
+      $$('.post-card', feed).forEach(c => c.remove());
+      Store.posts().forEach(p => {
+        const card = cloneTemplate('tpl-post-card');
+        card.href = '#/home-2?id=' + encodeURIComponent(p.id);
+        this.fillPost(card, p);
+        feed.append(card);
+      });
+    };
+    draw();
     // 從完整貼文回來時，捲回剛剛的位置
     feed.scrollTop = Store.sget('feedScroll', 0);
-    return () => Store.sset('feedScroll', feed.scrollTop);
+    const stopPosts = Cloud.onPosts(draw);
+    const stopUser = Cloud.onUser(draw);
+    return () => {
+      stopPosts();
+      stopUser();
+      Store.sset('feedScroll', feed.scrollTop);
+    };
   },
 
   fillPost(el, p) {
@@ -153,6 +183,7 @@ const Pages = {
   postDetail(root, query) {
     const post = Store.posts().find(p => p.id === query.get('id'));
     if (!post) {
+      if (Cloud.on && !Cloud.loaded) return Cloud.onPosts(() => route()); // 貼文還在下載，到了再畫一次
       toast('找不到這篇貼文');
       location.replace('#/home');
       return;
@@ -160,9 +191,14 @@ const Pages = {
     this.fillPost(root, post);
     const del = $('[data-delete]', root);
     del.hidden = !post.mine;
-    del.addEventListener('click', () => {
+    del.addEventListener('click', async () => {
       if (!confirm('確定要刪除這篇貼文嗎？')) return;
-      Store.deletePost(post.id);
+      try {
+        await Store.deletePost(post.id);
+      } catch (err) {
+        toast(Cloud.errorText(err));
+        return;
+      }
       toast('貼文已刪除');
       location.hash = '#/home';
     });
@@ -206,6 +242,7 @@ const Pages = {
     let image = Store.sget('draftImage', null);
 
     $('#post-date', root).textContent = formatDate(Date.now());
+    $('#post-hint', root).hidden = !Cloud.on || !!Cloud.user;
     const draft = Store.sget('draftPost', { title: '', text: '' });
     title.value = draft.title;
     text.value = draft.text;
@@ -243,28 +280,52 @@ const Pages = {
       useFile(e.dataTransfer.files[0]);
     });
 
-    form.addEventListener('submit', e => {
+    let sending = false;
+    form.addEventListener('submit', async e => {
       e.preventDefault();
+      if (sending) return;
       if (!title.value.trim()) { toast('幫貼文取個標題吧 ✦'); title.focus(); return; }
       if (!text.value.trim() && !image) { toast('寫點內容或放一張圖片吧'); text.focus(); return; }
-      const post = {
-        id: 'p' + Date.now(),
-        author: Store.userName(),
-        title: title.value.trim(),
-        text: text.value.trim(),
-        image: image || '',
-        date: new Date().toISOString(),
-        created: Date.now(),
-      };
-      if (!Store.addPost(post)) {
-        toast('儲存空間滿了 🥲 請先刪掉幾篇有圖片的貼文');
+      // 發到雲端要先登入（按下發佈的同時跳出 Google 登入視窗）
+      if (Cloud.on && !Cloud.user && !(await Cloud.signIn())) return;
+      $('#post-hint', root).hidden = true;
+      sending = true;
+      const send = $('button[type="submit"]', form);
+      send.disabled = true;
+      let id;
+      try {
+        // 一篇貼文最多 1MB，照片太大就再縮小一點
+        let pic = image || '';
+        for (let side = 900; pic.length > 900000 && side >= 300; side -= 200) pic = await shrinkImage(pic, side, 0.78);
+        const post = {
+          id: 'p' + Date.now(),
+          author: Store.userName(),
+          title: title.value.trim(),
+          text: text.value.trim(),
+          image: pic,
+          date: new Date().toISOString(),
+          created: Date.now(),
+        };
+        if (Cloud.on) {
+          id = await Cloud.addPost(post);
+        } else if (Store.addPost(post)) {
+          id = post.id;
+        } else {
+          toast('儲存空間滿了 🥲 請先刪掉幾篇有圖片的貼文');
+          return;
+        }
+      } catch (err) {
+        toast(Cloud.errorText(err));
         return;
+      } finally {
+        sending = false;
+        send.disabled = false;
       }
       Store.sset('draftPost', null);
       Store.sset('draftImage', null);
       Store.sset('feedScroll', 0);
       toast('發佈成功 ✦');
-      location.hash = '#/home-2?id=' + post.id;
+      location.hash = '#/home-2?id=' + id;
     });
 
     showImage();

@@ -13,7 +13,7 @@ const Player = {
     this.audio = $('#audio');
     this.el = {
       panel: $('#player'), cover: $('#pl-cover'), cdLabel: $('#pl-cd-label'), title: $('#pl-title'), sub: $('#pl-sub'),
-      play: $('#pl-play'), seek: $('#pl-seek'), cur: $('#pl-cur'), dur: $('#pl-dur'),
+      play: $('#pl-play'), seek: $('#pl-seek'),
     };
 
     const saved = Store.get('player', { index: 0, time: 0 });
@@ -25,7 +25,6 @@ const Player = {
 
     this.el.seek.addEventListener('input', () => {
       this.seeking = true;
-      this.el.cur.textContent = formatTime(this.el.seek.value / 1000 * this.duration());
       this.paintSeek();
     });
     this.el.seek.addEventListener('change', () => {
@@ -36,11 +35,9 @@ const Player = {
     this.audio.addEventListener('play', () => this.setPlaying(true));
     this.audio.addEventListener('pause', () => this.setPlaying(false));
     this.audio.addEventListener('ended', () => this.next());
-    this.audio.addEventListener('loadedmetadata', () => { this.el.dur.textContent = formatTime(this.audio.duration); });
     this.audio.addEventListener('timeupdate', () => {
       if (!this.seeking) {
         this.el.seek.value = this.audio.currentTime / this.duration() * 1000 || 0;
-        this.el.cur.textContent = formatTime(this.audio.currentTime);
         this.paintSeek();
       }
       if (Date.now() - this.lastSave > 2000) this.save();
@@ -78,8 +75,6 @@ const Player = {
     this.el.cdLabel.style.backgroundImage = `url("${t.cover}")`;
     this.el.title.textContent = t.title;
     this.el.sub.textContent = t.mood;
-    this.el.dur.textContent = formatTime(t.duration);
-    this.el.cur.textContent = formatTime(startAt);
     this.el.seek.value = startAt / t.duration * 1000;
     this.paintSeek();
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: 'BFF' });
